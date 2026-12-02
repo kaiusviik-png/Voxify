@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#160b2b">
+<title>Voxify</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#160b2b;color:white;font-family:Arial,sans-serif;padding:24px}
+main{max-width:650px;margin:auto}
+header{text-align:center;padding:30px 0}
+.logo{font-size:55px}
+h1{font-size:38px;letter-spacing:5px;color:#b99aff}
+.card{background:#281744;border:1px solid #6842a0;border-radius:18px;padding:20px;margin:15px 0}
+button,select{background:#7041c5;color:white;border:0;border-radius:12px;padding:14px;font-size:16px;margin:5px;cursor:pointer}
+button:active{background:#9869ee}
+button.selected{background:#a16aff}
+label{display:block;margin:16px 0 8px}
+input[type=range]{width:100%;accent-color:#a16aff}
+#status{color:#cbb6ff}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.grid button{margin:0}
+small{color:#cbb6ff;line-height:1.5}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="logo">🎙️</div>
+<h1>VOXIFY</h1>
+<p>YOUR VOICE. YOUR STYLE.</p>
+</header>
+<section class="card">
+<h2>Ääniprofiili</h2>
+<div class="grid" id="presets">
+<button class="selected" data-pitch="1">Normaali</button>
+<button data-pitch=".85">Deep Voice</button>
+<button data-pitch="1.12">Teen Voice</button>
+<button data-pitch=".95">Radio</button>
+<button data-pitch="1.2">Bright</button>
+<button data-pitch="1">Custom</button>
+</div>
+<label>Äänenkorkeus: <span id="pitchValue">1.00</span></label>
+<input id="pitch" type="range" min=".7" max="1.3" step=".01" value="1">
+<label>Efektin voimakkuus</label>
+<input id="effect" type="range" min="0" max="100" value="50">
+</section>
+<section class="card">
+<h2>Mikrofonitesti</h2>
+<p id="status">Mikrofoni ei ole käytössä</p>
+<button id="start">Käynnistä mikrofoni</button>
+<button id="stop">Pysäytä</button>
+<p><small>Testaa ääntä kuulokkeilla. Selain ei voi vaihtaa kaikkien muiden sovellusten mikrofonia.</small></p>
+</section>
+<section class="card">
+<h2>Ulkoasu</h2>
+<select id="theme">
+<option value="#160b2b">Purple</option>
+<option value="#091b35">Blue</option>
+<option value="#300d2b">Pink</option>
+<option value="#092b20">Green</option>
+</select>
+</section>
+</main>
+<script>
+const pitch=document.querySelector("#pitch");
+const value=document.querySelector("#pitchValue");
+const statusText=document.querySelector("#status");
+let stream=null,ctx=null,source=null,osc=null;
+pitch.oninput=()=>value.textContent=Number(pitch.value).toFixed(2);
+document.querySelectorAll("[data-pitch]").forEach(b=>b.onclick=()=>{
+ pitch.value=b.dataset.pitch;pitch.dispatchEvent(new Event("input"));
+ document.querySelectorAll("[data-pitch]").forEach(x=>x.classList.remove("selected"));
+ b.classList.add("selected");
+});
+document.querySelector("#theme").onchange=e=>document.body.style.background=e.target.value;
+document.querySelector("#start").onclick=async()=>{
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  ctx=new AudioContext();
+  source=ctx.createMediaStreamSource(stream);
+  const filter=ctx.createBiquadFilter();
+  filter.type="peaking";filter.frequency.value=900;filter.gain.value=Number(document.querySelector("#effect").value)/20;
+  source.connect(filter);filter.connect(ctx.destination);
+  statusText.textContent="Mikrofoni toimii! Kuuntele kuulokkeilla.";
+ }catch(e){statusText.textContent="Mikrofonilupaa ei saatu tai selain ei tue sitä."}
+};
+document.querySelector("#stop").onclick=()=>{
+ if(stream)stream.getTracks().forEach(t=>t.stop());
+ if(ctx)ctx.close();
+ stream=null;ctx=null;statusText.textContent="Mikrofoni pysäytetty.";
+};
+</script>
+</body>
+</html>
